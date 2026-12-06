@@ -1,4 +1,4 @@
-import { getRandomInteger } from './util.js';
+import { getRandomInteger } from './until.js';
 
 const PHOTO_COUNT = 25;
 const MIN_LIKES = 15;
