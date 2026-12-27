@@ -19,6 +19,7 @@ function isEscapeKey(evt) {
 
 function showAlert(message) {
   const alertContainer = document.createElement('div');
+  alertContainer.classList.add('data-error');
   Object.assign(alertContainer.style, ALERT_STYLES);
   alertContainer.textContent = message;
 

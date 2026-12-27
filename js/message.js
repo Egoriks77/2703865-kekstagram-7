@@ -33,6 +33,7 @@ function onCloseButtonClick() {
 
 function showMessage(template, closeButtonSelector) {
   const message = template.cloneNode(true);
+  message.style.zIndex = '100';
   document.body.append(message);
 
   const closeButton = message.querySelector(closeButtonSelector);

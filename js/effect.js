@@ -59,17 +59,19 @@ const sliderElement = modalElement.querySelector('.effect-level__slider');
 const sliderContainerElement = modalElement.querySelector('.img-upload__effect-level');
 const effectLevelElement = modalElement.querySelector('.effect-level__value');
 
-const isDefault = () => chosenEffect === DEFAULT_EFFECT;
+function isDefault() {
+  return chosenEffect === DEFAULT_EFFECT;
+}
 
-const showSlider = () => {
+function showSlider() {
   sliderContainerElement.classList.remove('hidden');
-};
+}
 
-const hideSlider = () => {
+function hideSlider() {
   sliderContainerElement.classList.add('hidden');
-};
+}
 
-const updateSlider = () => {
+function updateSlider() {
   sliderElement.noUiSlider.updateOptions({
     range: {
       min: chosenEffect.min,
@@ -84,18 +86,18 @@ const updateSlider = () => {
   } else {
     showSlider();
   }
-};
+}
 
-const onEffectsChange = (evt) => {
+function onEffectsChange(evt) {
   if (!evt.target.classList.contains('effects__radio')) {
     return;
   }
   chosenEffect = EFFECTS.find((effect) => effect.name === evt.target.value);
   imageElement.className = `effects__preview--${chosenEffect.name}`;
   updateSlider();
-};
+}
 
-const onSliderUpdate = () => {
+function onSliderUpdate() {
   const sliderValue = sliderElement.noUiSlider.get();
   if (isDefault()) {
     imageElement.style.filter = DEFAULT_EFFECT.style;
@@ -103,12 +105,12 @@ const onSliderUpdate = () => {
     imageElement.style.filter = `${chosenEffect.style}(${sliderValue}${chosenEffect.unit})`;
   }
   effectLevelElement.value = sliderValue;
-};
+}
 
-const resetEffects = () => {
+function resetEffects() {
   chosenEffect = DEFAULT_EFFECT;
   updateSlider();
-};
+}
 
 noUiSlider.create(sliderElement, {
   range: {
@@ -118,6 +120,17 @@ noUiSlider.create(sliderElement, {
   start: DEFAULT_EFFECT.max,
   step: DEFAULT_EFFECT.step,
   connect: 'lower',
+  format: {
+    to: function (value) {
+      if (Number.isInteger(value)) {
+        return value.toFixed(0);
+      }
+      return value.toFixed(1);
+    },
+    from: function (value) {
+      return parseFloat(value);
+    },
+  },
 });
 hideSlider();
 
