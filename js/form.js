@@ -1,9 +1,18 @@
 import { resetScale } from './scale.js';
 import { resetEffects } from './effect.js';
+import { sendData } from './api.js';
+import { showSuccessMessage, showErrorMessage } from './message.js';
+import { isEscapeKey } from './until.js';
 
 const MAX_HASHTAG_COUNT = 5;
+const MAX_HASHTAG_LENGTH = 20;
 const MAX_COMMENT_LENGTH = 140;
-const VALID_SYMBOLS = /^#[a-zа-яё0-9]{1,19}$/i;
+const VALID_SYMBOLS = new RegExp(`^#[a-zа-яё0-9]{1,${MAX_HASHTAG_LENGTH - 1}}$`, 'i');
+
+const SubmitButtonText = {
+  IDLE: 'Опубликовать',
+  SENDING: 'Публикую...',
+};
 
 const ErrorText = {
   INVALID_COUNT: `Максимум ${MAX_HASHTAG_COUNT} хэш-тегов`,
@@ -16,6 +25,7 @@ const body = document.querySelector('body');
 const form = document.querySelector('.img-upload__form');
 const overlay = form.querySelector('.img-upload__overlay');
 const cancelButton = form.querySelector('.img-upload__cancel');
+const submitButton = form.querySelector('.img-upload__submit');
 const fileField = form.querySelector('.img-upload__input');
 const hashtagField = form.querySelector('.text__hashtags');
 const commentField = form.querySelector('.text__description');
@@ -26,21 +36,29 @@ const pristine = new Pristine(form, {
   errorTextClass: 'img-upload__field-wrapper--error',
 });
 
-const normalizeTags = (tagString) => tagString
-  .trim()
-  .split(' ')
-  .filter((tag) => Boolean(tag.length));
+function normalizeTags(tagString) {
+  return tagString
+    .trim()
+    .split(' ')
+    .filter((tag) => Boolean(tag.length));
+}
 
-const hasValidTags = (value) => normalizeTags(value).every((tag) => VALID_SYMBOLS.test(tag));
+function hasValidTags(value) {
+  return normalizeTags(value).every((tag) => VALID_SYMBOLS.test(tag));
+}
 
-const hasValidCount = (value) => normalizeTags(value).length <= MAX_HASHTAG_COUNT;
+function hasValidCount(value) {
+  return normalizeTags(value).length <= MAX_HASHTAG_COUNT;
+}
 
-const hasUniqueTags = (value) => {
+function hasUniqueTags(value) {
   const lowerCaseTags = normalizeTags(value).map((tag) => tag.toLowerCase());
   return lowerCaseTags.length === new Set(lowerCaseTags).size;
-};
+}
 
-const hasValidComment = (value) => value.length <= MAX_COMMENT_LENGTH;
+function hasValidComment(value) {
+  return value.length <= MAX_COMMENT_LENGTH;
+}
 
 pristine.addValidator(
   hashtagField,
@@ -69,13 +87,23 @@ pristine.addValidator(
   ErrorText.INVALID_COMMENT_LENGTH
 );
 
-const showModal = () => {
+function blockSubmitButton() {
+  submitButton.disabled = true;
+  submitButton.textContent = SubmitButtonText.SENDING;
+}
+
+function unblockSubmitButton() {
+  submitButton.disabled = false;
+  submitButton.textContent = SubmitButtonText.IDLE;
+}
+
+function showModal() {
   overlay.classList.remove('hidden');
   body.classList.add('modal-open');
   document.addEventListener('keydown', onDocumentKeydown);
-};
+}
 
-const hideModal = () => {
+function hideModal() {
   form.reset();
   resetScale();
   resetEffects();
@@ -83,33 +111,50 @@ const hideModal = () => {
   overlay.classList.add('hidden');
   body.classList.remove('modal-open');
   document.removeEventListener('keydown', onDocumentKeydown);
-};
+}
 
-const isTextFieldFocused = () =>
-  document.activeElement === hashtagField ||
-  document.activeElement === commentField;
+function isTextFieldFocused() {
+  return document.activeElement === hashtagField || document.activeElement === commentField;
+}
+
+function isErrorMessageOpened() {
+  return Boolean(document.querySelector('.error'));
+}
 
 function onDocumentKeydown(evt) {
-  if (evt.key === 'Escape' && !isTextFieldFocused()) {
+  if (isEscapeKey(evt) && !isTextFieldFocused() && !isErrorMessageOpened()) {
     evt.preventDefault();
     hideModal();
   }
 }
 
-const onCancelButtonClick = () => {
+function onCancelButtonClick() {
   hideModal();
-};
+}
 
-const onFileInputChange = () => {
+function onFileInputChange() {
   showModal();
-};
+}
 
-const onFormSubmit = (evt) => {
+function onFormSubmit(evt) {
+  evt.preventDefault();
+
   const isValid = pristine.validate();
   if (!isValid) {
-    evt.preventDefault();
+    return;
   }
-};
+
+  blockSubmitButton();
+  sendData(new FormData(evt.target))
+    .then(() => {
+      hideModal();
+      showSuccessMessage();
+    })
+    .catch(() => {
+      showErrorMessage();
+    })
+    .finally(unblockSubmitButton);
+}
 
 fileField.addEventListener('change', onFileInputChange);
 cancelButton.addEventListener('click', onCancelButtonClick);
