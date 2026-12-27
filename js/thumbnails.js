@@ -6,7 +6,7 @@ const pictureTemplate = document.querySelector('#picture')
 
 const picturesContainer = document.querySelector('.pictures');
 
-const createThumbnail = (picture) => {
+function createThumbnail(picture) {
   const { url, description, likes, comments } = picture;
   const thumbnail = pictureTemplate.cloneNode(true);
 
@@ -23,9 +23,11 @@ const createThumbnail = (picture) => {
   });
 
   return thumbnail;
-};
+}
 
-const renderThumbnails = (pictures) => {
+function renderThumbnails(pictures) {
+  picturesContainer.querySelectorAll('.picture').forEach((element) => element.remove());
+
   const fragment = document.createDocumentFragment();
 
   pictures.forEach((picture) => {
@@ -34,6 +36,6 @@ const renderThumbnails = (pictures) => {
   });
 
   picturesContainer.append(fragment);
-};
+}
 
 export { renderThumbnails };

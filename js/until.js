@@ -1,4 +1,5 @@
 const ALERT_SHOW_TIME = 5000;
+const DEBOUNCE_DELAY = 500;
 
 const ALERT_STYLES = {
   zIndex: '100',
@@ -28,4 +29,13 @@ function showAlert(message) {
   }, ALERT_SHOW_TIME);
 }
 
-export { isEscapeKey, showAlert };
+function debounce(callback, timeoutDelay = DEBOUNCE_DELAY) {
+  let timeoutId;
+
+  return (...rest) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => callback.apply(this, rest), timeoutDelay);
+  };
+}
+
+export { isEscapeKey, showAlert, debounce };
